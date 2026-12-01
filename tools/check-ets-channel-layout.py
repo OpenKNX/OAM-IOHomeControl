@@ -352,3 +352,14 @@ if "MAN_KoBlockOffset" in definitions:
         for index in (0,1):
             assert automatic[index].get("DatapointType")=="DPST-1-2" and automatic[index].get("WriteFlag")=="Disabled"
     print("Optional A/M and automatic position banks: nonoverlapping numbers, DPTs and legacy ABI verified")
+
+if "OWS_KoBlockOffset" in definitions:
+    assert definitions["OWS_KoBlockOffset"]=="2250" and definitions["OWS_KoBlockSize"]=="3"
+    assert definitions["IOHC_cOneWayStateMode"]=="61" and definitions["IOHC_cOneWayStateModeMask"]=="0x18"
+    for channel in range(16):
+        bank={int(o.get("Number"))-2250-3*channel:o for o in objects.values() if 2250+3*channel<=int(o.get("Number"))<2253+3*channel}
+        assert set(bank)=={0,1,2}
+        assert bank[1].get("DatapointType")=="DPST-1-2"
+        assert bank[0].get("DatapointType")==bank[2].get("DatapointType")=="DPST-5-1"
+        assert all(o.get("WriteFlag")=="Disabled" and o.get("ReadFlag")=="Disabled" for o in bank.values())
+    print("One-way estimates are append-only, output-only and explicitly labelled")
