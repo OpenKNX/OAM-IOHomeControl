@@ -316,7 +316,7 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
         assert definitions.get(name) == expected, (name, expected, definitions.get(name))
     assert definitions["HAW_KoBlockOffset"]=="1960" and definitions["HAW_KoBlockSize"]=="3"
     assert definitions["HTG_cAgiliaHomeAwayMask"]=="0x20"
-    assert definitions["MAIN_ParameterSize"]==("14781" if "MAN_KoBlockOffset" in definitions else "14749")
+    assert definitions["MAIN_ParameterSize"]==("14797" if "FAV_KoBlockOffset" in definitions else "14781" if "MAN_KoBlockOffset" in definitions else "14749")
     for channel in range(1,17):
         base=1960+3*(channel-1)
         bank={int(o.get("Number"))-base:o for o in objects.values() if base<=int(o.get("Number"))<base+3}
@@ -354,6 +354,7 @@ if "MAN_KoBlockOffset" in definitions:
     print("Optional A/M and automatic position banks: nonoverlapping numbers, DPTs and legacy ABI verified")
 
 if "OWS_KoBlockOffset" in definitions:
+    assert definitions["IOHC_cOneWayProgGuard"]=="61" and definitions["IOHC_cOneWayProgGuardMask"]=="0x04"
     assert definitions["OWS_KoBlockOffset"]=="2250" and definitions["OWS_KoBlockSize"]=="3"
     assert definitions["IOHC_cOneWayStateMode"]=="61" and definitions["IOHC_cOneWayStateModeMask"]=="0x18"
     for channel in range(16):
@@ -363,3 +364,14 @@ if "OWS_KoBlockOffset" in definitions:
         assert bank[0].get("DatapointType")==bank[2].get("DatapointType")=="DPST-5-1"
         assert all(o.get("WriteFlag")=="Disabled" and o.get("ReadFlag")=="Disabled" for o in bank.values())
     print("One-way estimates are append-only, output-only and explicitly labelled")
+
+if "FAV_KoBlockOffset" in definitions:
+    assert definitions["FAV_KoBlockOffset"]=="2300" and definitions["FAV_KoBlockSize"]=="5"
+    assert definitions["FAV_ParamBlockOffset"]=="14781" and definitions["FAV_ParamBlockSize"]=="1"
+    for channel in range(16):
+        bank={int(o.get("Number"))-2300-5*channel:o for o in objects.values() if 2300+5*channel<=int(o.get("Number"))<2305+5*channel}
+        assert set(bank)=={0,1,2,3,4}
+        assert bank[0].get("DatapointType")==bank[2].get("DatapointType")=="DPST-5-1"
+        assert bank[1].get("DatapointType")=="DPST-1-1" and bank[3].get("DatapointType")=="DPST-1-2"
+        assert all(obj.get("WriteFlag")==("Enabled" if index<2 else "Disabled") for index,obj in bank.items())
+    print("Favorite store/readback banks: separate inputs, validity and qualified model gate")
