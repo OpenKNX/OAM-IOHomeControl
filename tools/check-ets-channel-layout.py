@@ -316,7 +316,7 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
         assert definitions.get(name) == expected, (name, expected, definitions.get(name))
     assert definitions["HAW_KoBlockOffset"]=="1960" and definitions["HAW_KoBlockSize"]=="3"
     assert definitions["HTG_cAgiliaHomeAwayMask"]=="0x20"
-    assert definitions["MAIN_ParameterSize"]=="14749"
+    assert definitions["MAIN_ParameterSize"]==("14781" if "MAN_KoBlockOffset" in definitions else "14749")
     for channel in range(1,17):
         base=1960+3*(channel-1)
         bank={int(o.get("Number"))-base:o for o in objects.values() if base<=int(o.get("Number"))<base+3}
@@ -335,3 +335,20 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
                 ancestor=parent
             assert {f"HTG_c{channel}Qualified",f"HTG_c{channel}Enabled",f"HTG_c{channel}AgiliaHomeAway"}<=guards,(channel,guards)
     print(f"Home/Away: 48 append-only KOs; {len(legacy_layout)} application 4.6 layout constants preserved")
+
+# Append-only A/M and automatic-command banks preserve all earlier KO numbers.
+if "MAN_KoBlockOffset" in definitions:
+    assert definitions["MAN_KoBlockOffset"]=="2170" and definitions["MAN_KoBlockSize"]=="2"
+    assert definitions["AUT_KoBlockOffset"]=="2202" and definitions["AUT_KoBlockSize"]=="3"
+    assert definitions["MAN_ParamBlockOffset"]=="14749" and definitions["MAN_ParamBlockSize"]=="1"
+    assert definitions["AUT_ParamBlockOffset"]=="14765" and definitions["AUT_ParamBlockSize"]=="1"
+    for channel in range(16):
+        manual={int(o.get("Number"))-2170-2*channel:o for o in objects.values() if 2170+2*channel<=int(o.get("Number"))<2172+2*channel}
+        automatic={int(o.get("Number"))-2202-3*channel:o for o in objects.values() if 2202+3*channel<=int(o.get("Number"))<2205+3*channel}
+        assert set(manual)=={0,1} and set(automatic)=={0,1,2}
+        for obj in manual.values():
+            assert obj.get("DatapointType")=="DPST-1-2" and obj.get("ReadFlag")=="Disabled" and obj.get("WriteFlag")=="Disabled"
+        assert automatic[2].get("DatapointType")=="DPST-5-1" and automatic[2].get("WriteFlag")=="Enabled"
+        for index in (0,1):
+            assert automatic[index].get("DatapointType")=="DPST-1-2" and automatic[index].get("WriteFlag")=="Disabled"
+    print("Optional A/M and automatic position banks: nonoverlapping numbers, DPTs and legacy ABI verified")

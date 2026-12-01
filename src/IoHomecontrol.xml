@@ -69,6 +69,7 @@
 <op:define prefix="HAW" ModuleType="33" template="../lib/OFM-IOHomeControl/src/IoHomeHomeAway.templ.xml" NumChannels="16" KoOffset="1960" />
 <op:define prefix="SNS" ModuleType="34" template="../lib/OFM-IOHomeControl/src/IoHomeSensors.templ.xml" NumChannels="16" KoOffset="2010" />
 <op:define prefix="MAN" ModuleType="35" template="../lib/OFM-IOHomeControl/src/IoHomeManualMode.templ.xml" NumChannels="16" KoOffset="2170" />
+<op:define prefix="AUT" ModuleType="36" template="../lib/OFM-IOHomeControl/src/IoHomeAutomation.templ.xml" NumChannels="16" KoOffset="2202" />
 <generate>
             <Dynamic>
             <op:include href="../lib/OGM-Common/src/Common.share.xml" xpath="//ApplicationProgram/Dynamic/*" prefix="BASE" />
