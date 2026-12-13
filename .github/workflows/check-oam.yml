@@ -1,7 +1,15 @@
 # Check OAM
 # Copyright (C) 2026 Cornelius Koepp (OpenKNX); For Usage in OpenKNX-Project only
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      check_latest_dependencies:
+        description: Check dependency branch heads as well as the pinned revisions
+        type: boolean
+        default: false
 
 jobs:
   ofm-pin:
@@ -26,25 +34,22 @@ jobs:
       - run: python3 tools/check-ofm-pin.py --checkout _ci/ofm
 
   check:
-    name: Check '${{ matrix.target }}' in '${{ matrix.oam }}'
-    strategy:
-      fail-fast: false
-      matrix:
-
-        # [BUILD]: all build targets
-        target:
-          # NO Release XML present; - -Release
-          - ""
-
-        # [REF]: same commit and (newest on) branch
-        restore_branch:
-          - false
-          - true
-
+    name: Check the pinned OAM build
     uses: openknx/actions/.github/workflows/openknx-oam-check.yml@v0
     with:
-      # oam: use this repo as default --> OAM-IOHomeControl
       oam_ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      restore_branch: ${{ matrix.restore_branch }}
-      target: ${{ matrix.target }}
+      restore_branch: false
+      target: ""
+      KNXPROD_PREFIX: IoHomecontrol
+
+  check-latest-dependencies:
+    # Branch heads can advance independently of the ETS module versions and
+    # the compatible firmware API versions recorded in dependencies.txt.
+    if: github.event_name == 'workflow_dispatch' && inputs.check_latest_dependencies
+    name: Check latest dependency branches
+    uses: openknx/actions/.github/workflows/openknx-oam-check.yml@v0
+    with:
+      oam_ref: ${{ github.sha }}
+      restore_branch: true
+      target: ""
       KNXPROD_PREFIX: IoHomecontrol
