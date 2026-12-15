@@ -54,7 +54,8 @@ if args.baseline:
         for obj in baseline_tree.findall(".//k:Static//k:ComObject", NS)
     }
     assert baseline_numbers == {
-        name: obj.get('Number') for name, obj in named_objects.items() if not name.startswith('SNS_')
+        name: obj.get('Number') for name, obj in named_objects.items()
+        if name in baseline_numbers or not name.startswith(('SNS_', 'ALR_'))
     }, 'Existing object numbers differ from the baseline'
 
 dynamic = tree.find(".//k:Dynamic", NS)
@@ -316,7 +317,10 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
         assert definitions.get(name) == expected, (name, expected, definitions.get(name))
     assert definitions["HAW_KoBlockOffset"]=="1960" and definitions["HAW_KoBlockSize"]=="3"
     assert definitions["HTG_cAgiliaHomeAwayMask"]=="0x20"
-    assert definitions["MAIN_ParameterSize"]==("14813" if "OWT_KoBlockOffset" in definitions else "14797" if "FAV_KoBlockOffset" in definitions else "14781" if "MAN_KoBlockOffset" in definitions else "14749")
+    parameter_size = next((size for bank, size in (
+        ("ALR", "14829"), ("OWT", "14813"), ("FAV", "14797"), ("MAN", "14781")
+    ) if f"{bank}_KoBlockOffset" in definitions), "14749")
+    assert definitions["MAIN_ParameterSize"] == parameter_size
     for channel in range(1,17):
         base=1960+3*(channel-1)
         bank={int(o.get("Number"))-base:o for o in objects.values() if base<=int(o.get("Number"))<base+3}
@@ -404,3 +408,24 @@ if "FAV_cSuneaMask" in definitions and "LIM_cCvpRainOverrideMask" in definitions
         assert params_by_name[f"FAV_c{channel}Sunea"].get("Value") == "0"
         assert params_by_name[f"LIM_c{channel}CvpRainOverride"].get("Value") == "0"
     print("Sunea clear and CVP override use reserved bits and default to off")
+
+if "ALR_KoBlockOffset" in definitions:
+    assert definitions["ALR_KoBlockOffset"] == "2430" and definitions["ALR_KoBlockSize"] == "4"
+    assert definitions["ALR_ParamBlockSize"] == "1"
+    forecast_objects = {"Icon": "5-10", "Minimum": "9-1", "Maximum": "9-1", "Apply": "1-1"}
+    for channel in range(1, 17):
+        enabled = params_by_name[f"ALR_c{channel}ForecastEnabled"]
+        assert enabled.get("Value") == "0"
+        for offset, (name, dpt) in enumerate(forecast_objects.items()):
+            name = f"ALR_c{channel}{name}"
+            obj = named_objects[name]
+            number = str(2430 + 4*(channel-1) + offset)
+            assert obj.get("Number") == number and names_at_number[number] == {name}
+            assert obj.get("DatapointType") == "DPST-" + dpt
+            assert obj.get("WriteFlag") == "Enabled"
+            assert all(obj.get(flag) == "Disabled" for flag in ("ReadFlag", "TransmitFlag", "ReadOnInitFlag"))
+            refs_for_object = [ref for ref in dynamic.iter() if object_refs.get(ref.get("RefId")) == obj.get("Id")]
+            ref, = refs_for_object
+            when = parents[ref]
+            assert when.get("test") == "1" and refs[parents[when].get("ParamRefId")] == enabled.get("Id")
+    print("Allure forecast inputs use an append-only bank and require explicit opt-in")
