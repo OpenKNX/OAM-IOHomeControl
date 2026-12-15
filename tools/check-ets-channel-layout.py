@@ -353,6 +353,15 @@ if "MAN_KoBlockOffset" in definitions:
             assert automatic[index].get("DatapointType")=="DPST-1-2" and automatic[index].get("WriteFlag")=="Disabled"
     print("Optional A/M and automatic position banks: nonoverlapping numbers, DPTs and legacy ABI verified")
 
+assert definitions["AUT_cEnabledMask"] == "0x80"
+assert definitions["AUT_cPollPriority"] == "0" and definitions["AUT_cPollPriorityMask"] == "0x40"
+assert definitions["IOHC_cOneWayWhiteLedFast"] == "61" and definitions["IOHC_cOneWayWhiteLedFastMask"] == "0x02"
+params_by_name = {param.get("Name"): param for param in parameters.values()}
+for channel in range(1, 17):
+    for name in (f"AUT_c{channel}PollPriority", f"IOHC_c{channel}OneWayWhiteLedFast"):
+        assert params_by_name[name].get("Value") == "0", name
+print("Priority polling and White LED FP1 use reserved bits and default to off")
+
 if "OWS_KoBlockOffset" in definitions:
     assert definitions["IOHC_cOneWayProgGuard"]=="61" and definitions["IOHC_cOneWayProgGuardMask"]=="0x04"
     assert definitions["OWS_KoBlockOffset"]=="2250" and definitions["OWS_KoBlockSize"]=="3"
