@@ -316,7 +316,7 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
         assert definitions.get(name) == expected, (name, expected, definitions.get(name))
     assert definitions["HAW_KoBlockOffset"]=="1960" and definitions["HAW_KoBlockSize"]=="3"
     assert definitions["HTG_cAgiliaHomeAwayMask"]=="0x20"
-    assert definitions["MAIN_ParameterSize"]==("14797" if "FAV_KoBlockOffset" in definitions else "14781" if "MAN_KoBlockOffset" in definitions else "14749")
+    assert definitions["MAIN_ParameterSize"]==("14813" if "OWT_KoBlockOffset" in definitions else "14797" if "FAV_KoBlockOffset" in definitions else "14781" if "MAN_KoBlockOffset" in definitions else "14749")
     for channel in range(1,17):
         base=1960+3*(channel-1)
         bank={int(o.get("Number"))-base:o for o in objects.values() if base<=int(o.get("Number"))<base+3}
@@ -384,3 +384,23 @@ if "FAV_KoBlockOffset" in definitions:
         assert bank[1].get("DatapointType")=="DPST-1-1" and bank[3].get("DatapointType")=="DPST-1-2"
         assert all(obj.get("WriteFlag")==("Enabled" if index<2 else "Disabled") for index,obj in bank.items())
     print("Favorite store/readback banks: separate inputs, validity and qualified model gate")
+
+if "OWT_KoBlockOffset" in definitions:
+    assert definitions["OWT_ParamBlockOffset"] == "14797" and definitions["OWT_ParamBlockSize"] == "1"
+    assert definitions["OWT_KoBlockOffset"] == "2380" and definitions["OWT_KoBlockSize"] == "3"
+    assert definitions["IOHC_cOneWayExteriorTilt"] == "61" and definitions["IOHC_cOneWayExteriorTiltMask"] == "0x01"
+    for channel in range(1, 17):
+        assert params_by_name[f"IOHC_c{channel}OneWayExteriorTilt"].get("Value") == "0"
+        assert params_by_name[f"OWT_c{channel}WithPosition"].get("Value") == "0"
+        base = 2380 + 3 * (channel - 1)
+        tilt = [next(o for o in objects.values() if int(o.get("Number")) == base+i) for i in range(3)]
+        assert [o.get("WriteFlag") for o in tilt] == ["Enabled", "Disabled", "Disabled"]
+        assert [o.get("DatapointType") for o in tilt] == ["DPST-5-1", "DPST-5-1", "DPST-1-2"]
+    print("Optional 1W tilt uses a separate append-only bank and defaults to off")
+
+if "FAV_cSuneaMask" in definitions and "LIM_cCvpRainOverrideMask" in definitions:
+    assert definitions["FAV_cSuneaMask"] == definitions["LIM_cCvpRainOverrideMask"] == "0x40"
+    for channel in range(1, 17):
+        assert params_by_name[f"FAV_c{channel}Sunea"].get("Value") == "0"
+        assert params_by_name[f"LIM_c{channel}CvpRainOverride"].get("Value") == "0"
+    print("Sunea clear and CVP override use reserved bits and default to off")
