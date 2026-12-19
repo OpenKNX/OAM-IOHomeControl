@@ -75,6 +75,7 @@
 <op:define prefix="OWT" ModuleType="39" template="../lib/OFM-IOHomeControl/src/IoHomeOneWayTilt.templ.xml" NumChannels="16" KoOffset="2380" />
 <op:define prefix="ALR" ModuleType="40" template="../lib/OFM-IOHomeControl/src/IoHomeAllure.templ.xml" NumChannels="16" KoOffset="2430" />
 <op:define prefix="APM" ModuleType="41" template="../lib/OFM-IOHomeControl/src/IoHomeApplianceReadings.templ.xml" NumChannels="16" KoOffset="2500" />
+<op:define prefix="NAC" ModuleType="42" template="../lib/OFM-IOHomeControl/src/IoHomeNaiaControl.templ.xml" NumChannels="16" KoOffset="2840" />
 <generate>
             <Dynamic>
             <op:include href="../lib/OGM-Common/src/Common.share.xml" xpath="//ApplicationProgram/Dynamic/*" prefix="BASE" />

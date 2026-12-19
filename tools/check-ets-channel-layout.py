@@ -318,7 +318,7 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
     assert definitions["HAW_KoBlockOffset"]=="1960" and definitions["HAW_KoBlockSize"]=="3"
     assert definitions["HTG_cAgiliaHomeAwayMask"]=="0x20"
     parameter_size = next((size for bank, size in (
-        ("APM", "14845"), ("ALR", "14829"), ("OWT", "14813"), ("FAV", "14797"), ("MAN", "14781")
+        ("NAC", "14877"), ("APM", "14845"), ("ALR", "14829"), ("OWT", "14813"), ("FAV", "14797"), ("MAN", "14781")
     ) if f"{bank}_KoBlockOffset" in definitions), "14749")
     assert definitions["MAIN_ParameterSize"] == parameter_size
     for channel in range(1,17):
@@ -444,3 +444,24 @@ if "APM_KoBlockOffset" in definitions:
         for name in bank:
             assert named_objects[name].get("WriteFlag") == "Disabled"
     print("Appliance measurements append 21 output objects per channel and default to off")
+
+
+if "NAC_KoBlockOffset" in definitions:
+    assert definitions["NAC_KoBlockOffset"] == "2840" and definitions["NAC_KoBlockSize"] == "4"
+    assert definitions["NAC_ParamBlockOffset"] == "14845"
+    for channel in range(1, 17):
+        enable = params_by_name[f"NAC_c{channel}Enabled"]
+        duration = params_by_name[f"NAC_c{channel}Duration"]
+        assert enable.get("Value") == "0" and duration.get("Value") == "1"
+        for offset, (name, dpt) in enumerate((("Target", "9-1"), ("Cancel", "1-1"),
+                                               ("Mode", "5-10"), ("Status", "5-10"))):
+            full_name = f"NAC_c{channel}{name}"
+            obj = named_objects[full_name]
+            number = str(2840 + 4*(channel-1) + offset)
+            assert obj.get("Number") == number and names_at_number[number] == {full_name}
+            assert obj.get("DatapointType") == "DPST-" + dpt
+            assert obj.get("WriteFlag") == ("Disabled" if name == "Status" else "Enabled")
+            ref, = (r for r in dynamic.iter() if object_refs.get(r.get("RefId")) == obj.get("Id"))
+            enable_when = parents[ref]
+            assert enable_when.get("test") == "1" and refs[parents[enable_when].get("ParamRefId")] == enable.get("Id")
+    print("Naia control inputs are append-only and disabled by default")
