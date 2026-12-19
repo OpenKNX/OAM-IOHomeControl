@@ -55,7 +55,7 @@ if args.baseline:
     }
     assert baseline_numbers == {
         name: obj.get('Number') for name, obj in named_objects.items()
-        if name in baseline_numbers or not name.startswith(('SNS_', 'ALR_'))
+        if name in baseline_numbers or not name.startswith(('SNS_', 'ALR_', 'APM_', 'NAC_'))
     }, 'Existing object numbers differ from the baseline'
 
 dynamic = tree.find(".//k:Dynamic", NS)
@@ -318,7 +318,7 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
     assert definitions["HAW_KoBlockOffset"]=="1960" and definitions["HAW_KoBlockSize"]=="3"
     assert definitions["HTG_cAgiliaHomeAwayMask"]=="0x20"
     parameter_size = next((size for bank, size in (
-        ("ALR", "14829"), ("OWT", "14813"), ("FAV", "14797"), ("MAN", "14781")
+        ("APM", "14845"), ("ALR", "14829"), ("OWT", "14813"), ("FAV", "14797"), ("MAN", "14781")
     ) if f"{bank}_KoBlockOffset" in definitions), "14749")
     assert definitions["MAIN_ParameterSize"] == parameter_size
     for channel in range(1,17):
@@ -429,3 +429,18 @@ if "ALR_KoBlockOffset" in definitions:
             when = parents[ref]
             assert when.get("test") == "1" and refs[parents[when].get("ParamRefId")] == enabled.get("Id")
     print("Allure forecast inputs use an append-only bank and require explicit opt-in")
+
+
+if "APM_KoBlockOffset" in definitions:
+    assert definitions["APM_KoBlockOffset"] == "2500" and definitions["APM_KoBlockSize"] == "21"
+    assert definitions["APM_ParamBlockOffset"] == "14829"
+    for channel in range(1, 17):
+        model = params_by_name[f"APM_c{channel}Model"]
+        assert model.get("Value") == "0"
+        prefix = f"APM_c{channel}"
+        bank = [next(iter(names_at_number[str(2500 + 21*(channel-1) + offset)])) for offset in range(21)]
+        assert all(name.startswith(prefix) for name in bank)
+        assert bank[0] == prefix + "Water" and bank[-1] == prefix + "Valid"
+        for name in bank:
+            assert named_objects[name].get("WriteFlag") == "Disabled"
+    print("Appliance measurements append 21 output objects per channel and default to off")
