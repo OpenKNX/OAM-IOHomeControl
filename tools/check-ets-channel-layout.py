@@ -55,7 +55,7 @@ if args.baseline:
     }
     assert baseline_numbers == {
         name: obj.get('Number') for name, obj in named_objects.items()
-        if name in baseline_numbers or not name.startswith(('SNS_', 'ALR_', 'APM_', 'NAC_'))
+        if name in baseline_numbers or not name.startswith(('SNS_', 'ALR_', 'APM_', 'NAC_', 'TLM_'))
     }, 'Existing object numbers differ from the baseline'
 
 dynamic = tree.find(".//k:Dynamic", NS)
@@ -318,7 +318,7 @@ if any(o.get("Name", "").startswith("HAW_") for o in objects.values()):
     assert definitions["HAW_KoBlockOffset"]=="1960" and definitions["HAW_KoBlockSize"]=="3"
     assert definitions["HTG_cAgiliaHomeAwayMask"]=="0x20"
     parameter_size = next((size for bank, size in (
-        ("NAC", "14877"), ("APM", "14845"), ("ALR", "14829"), ("OWT", "14813"), ("FAV", "14797"), ("MAN", "14781")
+        ("TLM", "15021"), ("NAC", "14877"), ("APM", "14845"), ("ALR", "14829"), ("OWT", "14813"), ("FAV", "14797"), ("MAN", "14781")
     ) if f"{bank}_KoBlockOffset" in definitions), "14749")
     assert definitions["MAIN_ParameterSize"] == parameter_size
     for channel in range(1,17):
@@ -465,3 +465,23 @@ if "NAC_KoBlockOffset" in definitions:
             enable_when = parents[ref]
             assert enable_when.get("test") == "1" and refs[parents[enable_when].get("ParamRefId")] == enable.get("Id")
     print("Naia control inputs are append-only and disabled by default")
+
+if "TLM_KoBlockOffset" in definitions:
+    assert definitions["TLM_KoBlockOffset"] == "2904" and definitions["TLM_KoBlockSize"] == "7"
+    assert definitions["TLM_ParamBlockOffset"] == "14877"
+    for channel in range(1, 17):
+        prefix = f"TLM_c{channel}"
+        for parameter in ("AmySender", "AllureSender", "TiltEstimate"):
+            assert params_by_name[prefix + parameter].get("Value") == "0"
+        for offset, (name, dpt) in enumerate((
+            ("AlfeaHeatingTarget", "9-1"), ("AlfeaHeatingTargetValid", "1-2"),
+            ("AdelisCentralHeatingValid", "1-2"), ("AmyTemperature", "9-1"), ("AmyTemperatureValid", "1-2"),
+            ("TiltEstimate", "5-1"), ("TiltEstimateValid", "1-2"),
+        )):
+            obj = named_objects[prefix + name]
+            assert obj.get("Number") == str(2904 + (channel - 1) * 7 + offset)
+            assert obj.get("DatapointType") == "DPST-" + dpt
+            assert obj.get("WriteFlag") == "Disabled" and obj.get("TransmitFlag") == "Enabled"
+            assert any(object_refs.get(ref.get("RefId")) == obj.get("Id")
+                       for ref in dynamic.findall(".//k:ComObjectRefRef", NS)), prefix + name
+    print("Telemetry appends seven read-only objects per channel; sender and tilt settings default to off")
